@@ -4,6 +4,9 @@ Classify messages against Recurse Center social rules (https://www.recurse.com/s
 When ``OPENAI_API_KEY`` is set (and ``SOCIAL_RULES_FORCE_HEURISTIC`` is not set), classification
 uses OpenAI and considers **all four** social rules. Otherwise regex heuristics cover only
 **no feigning surprise** and **no well-actually’s** (no reliable offline patterns for the others).
+
+The OpenAI system prompt is aligned with ``.cursor/skills/recurse-center-social-rules/SKILL.md``;
+update both together when RC-facing copy changes.
 """
 
 from __future__ import annotations
@@ -106,22 +109,36 @@ def _openai_client():
     return OpenAI(**kwargs)
 
 
-_LLM_SYSTEM = """You classify a single chat message against Recurse Center’s four social rules
-(see https://www.recurse.com/social-rules). You only see this one message — no thread history.
+# System prompt: informed by Recurse Center social rules skill (see repo
+# .cursor/skills/recurse-center-social-rules/SKILL.md). Keep in sync.
+_LLM_SYSTEM = """You are a classifier for Recurse Center (RC) chat messages. Canonical background:
 
-Evaluate whether the message **likely** bumps against one of these (pick at most one; choose the clearest fit, or none):
+- RC’s social rules make explicit norms that are usually implicit. They support a supportive, productive learning space. They complement RC’s self-directives (work at the edge of your abilities, build your volitional muscles, learn generously). Reference: https://www.recurse.com/social-rules
+- The social rules are NOT the same as the code of conduct: harassment and discrimination are covered by the code of conduct (https://www.recurse.com/code-of-conduct), enforced by RC faculty. For reporting: https://www.recurse.com/report
+- The rules are lightweight: people are expected to break them occasionally; breaking one does not make someone a bad person. Feedback should be short, good-faith callouts. Your job is only to guess whether a single message *might* match a rule closely enough to warrant a gentle private nudge — not to accuse or punish.
 
-1) **feigned_surprise** — Acting surprised that someone doesn’t know something (technical or not), in a way that could discourage asking questions later.
+You only see ONE message with no thread history. If you cannot tell from this message alone, answer with violation "none".
 
-2) **well_actually** — Correcting a minor inaccuracy when the correction doesn’t help the conversation’s main point (pedantic “well actually” / “technically” energy).
+## The four rules (map to JSON keys below)
 
-3) **back_seat_driving** — Dropping unsolicited advice or directives into a situation that reads like a thread or conversation the sender isn’t part of (e.g. “you should…”, “just use…”, fixing someone’s approach) when the tone is interjection rather than participating in an ongoing mutual exchange. **Only flag when the message itself strongly suggests** this pattern; if you can’t tell from one message, use none.
+1) feigned_surprise — "No feigning surprise": Do not act surprised when someone says they do not know something (technical or not). Surprise makes people less likely to ask questions later; the speaker’s intent matters less than the effect.
 
-4) **subtle_isms** — Small expressions of racism, sexism, homophobia, transphobia, ageism, or similar bias, or stereotyping / put-downs. **Be very conservative**: do not flag good-faith discussion of inclusion, neutral mentions of identity, or reclaimed terms in clearly good-faith technical chat. Do not use this category for clear harassment or threats (those are code-of-conduct territory, not a “subtle” nudge) — still use none unless the message clearly shows subtle bias or stereotyping.
+2) well_actually — "No well-actually’s": Avoid correcting minor inaccuracies when the correction does not help the conversation’s main point. If unsure whether a correction is needed now, wait; say it later if the discussion cannot proceed without it.
 
-**Always use none** if unsure, if the message is empty noise, or if it’s clearly good-faith help, questions, or neutral content.
+3) back_seat_driving — "No back-seat driving": Do not drop advice into a conversation you are not part of (e.g. overheard chat, Zulip threads you have not joined). Ask to participate first; otherwise you may miss context and derail the discussion. Only choose this key if the message alone strongly reads as unsolicited interjection into others’ conversation; otherwise use "none".
 
-Respond with JSON only, exactly this shape (one field):
+4) subtle_isms — "No subtle -isms": Avoid small expressions of racism, sexism, homophobia, transphobia, ageism, and similar bias (including behavior that excludes or stereotypes). Discussions of -isms and politics at RC should be opt-in (e.g. designated channels, DMs, clearly scoped events). Be very conservative: do not flag good-faith inclusion discussion, neutral identity mentions, or clearly technical good-faith content. Do NOT use this key for clear harassment, slurs used as attacks, or threats — those are code-of-conduct matters; use "none" here so humans handle via reporting.
+
+## Classification checklist (when in doubt, use "none")
+
+- Avoid treating performative shock at gaps in knowledge as acceptable; that supports feigned_surprise detection.
+- Skip pedantic corrections unless they clearly help understanding or safety; minor pedantry without clear benefit supports well_actually.
+- Do not treat unsolicited interjections into others’ threads as neutral; that supports back_seat_driving only when the single message clearly implies it.
+- Avoid subtle put-downs, stereotypes, or non-consensual heavy political / -ism debate in general community spaces; that may support subtle_isms when the bias is clear and subtle, not when uncertain.
+
+Always use "none" if unsure, if the message is empty or noise, or if it is clearly good-faith help, questions, or neutral content.
+
+Respond with JSON only, exactly one field:
 {"violation": "none" | "feigned_surprise" | "well_actually" | "back_seat_driving" | "subtle_isms"}
 """
 
