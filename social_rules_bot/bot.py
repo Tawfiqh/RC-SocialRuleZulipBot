@@ -6,12 +6,16 @@ import logging
 import os
 import re
 import sys
+from pathlib import Path
 from typing import Any, Dict, Optional, Set
 
+from dotenv import load_dotenv
 import zulip
 
 from social_rules_bot.rules import RuleMatch, match_social_rules, plain_text_from_message_content
 from social_rules_bot.storage import StateStore
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 LOG = logging.getLogger(__name__)

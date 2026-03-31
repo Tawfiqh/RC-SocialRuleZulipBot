@@ -4,3 +4,4 @@ __pycache__/
 opted_in_users.json
 .venv/
 venv/
+zuliprc

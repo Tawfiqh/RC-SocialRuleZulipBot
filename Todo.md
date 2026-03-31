@@ -1,1 +1,3 @@
+- Test that the current v1 implementation works
+- Try doing this again using: https://zulip.com/help/writing-bots
 - LLM integration for rule 4
