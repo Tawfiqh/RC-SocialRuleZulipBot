@@ -46,6 +46,8 @@ A small [Zulip](https://zulip.com/) bot that lets people **opt in** to receive *
    | `SOCIAL_RULES_DEBUG` | Set to `1` for verbose per-message logs (default: off) |
    | `SOCIAL_RULES_LOG_PREVIEW_CHARS` | Max chars of message preview when debug is on (default: `200`; `0` = no preview) |
 
+   **OpenAI (optional):** If you set `OPENAI_API_KEY`, the bot uses an OpenAI chat model to classify messages (instead of built-in regex heuristics). See [`config.example.env`](config.example.env) for `OPENAI_MODEL`, `OPENAI_BASE_URL`, `SOCIAL_RULES_OPENAI_MAX_CHARS`, and `SOCIAL_RULES_FORCE_HEURISTIC`.
+
    Opt-in and cooldown state is stored in **Zulip’s bot storage** on the server (not in a local JSON file).
 
 ## Run the bot
