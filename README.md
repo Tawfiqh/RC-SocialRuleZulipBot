@@ -24,13 +24,13 @@ A small [Zulip](https://zulip.com/) bot that lets people **opt in** to receive *
    pip install -r requirements.txt
    ```
 
-4. **Configure credentials**. Copy the example env file and edit it:
+4. **Configure credentials** (pick one):
 
-   ```bash
-   cp config.example.env .env
-   ```
+   **Recommended:** Download the bot’s **`zuliprc`** from Zulip (Settings → Bots → your bot → download config) and place it in the **project root** as `zuliprc`. The bot loads this file automatically.
 
-   Set:
+   **Or** set `ZULIP_CONFIG_FILE` to the absolute path of that file.
+
+   **Or** set these environment variables (no `zuliprc` file):
 
    | Variable | Description |
    |----------|-------------|
@@ -38,14 +38,15 @@ A small [Zulip](https://zulip.com/) bot that lets people **opt in** to receive *
    | `ZULIP_API_KEY` | The bot’s API key |
    | `ZULIP_SITE` | Your Zulip server URL, e.g. `https://your-org.zulipchat.com` |
 
-   Optional:
+   Optional **tuning** (you can put these in a `.env` file in the project root; see [`config.example.env`](config.example.env)):
 
    | Variable | Description |
    |----------|-------------|
-   | `SOCIAL_RULES_STATE_PATH` | Where to store opt-ins and nudge cooldowns (default: `opted_in_users.json` in the project root) |
    | `SOCIAL_RULES_NUDGE_COOLDOWN_SEC` | Minimum seconds between nudges to the same user (default: `3600`) |
+   | `SOCIAL_RULES_DEBUG` | Set to `1` for verbose per-message logs (default: off) |
+   | `SOCIAL_RULES_LOG_PREVIEW_CHARS` | Max chars of message preview when debug is on (default: `200`; `0` = no preview) |
 
-   The app loads `.env` from the project root automatically (via `python-dotenv`).
+   Opt-in and cooldown state is stored in **Zulip’s bot storage** on the server (not in a local JSON file).
 
 ## Run the bot
 
@@ -55,7 +56,25 @@ From the project root, with the virtual environment activated:
 python3 -m social_rules_bot
 ```
 
-Leave this process running (for example under `systemd`, a process manager, or a hosting platform). If you restart the bot, opt-in state is preserved as long as the state file path is unchanged.
+Leave this process running (for example under `systemd`, a process manager, or a hosting platform). Restarting the process does not lose opt-in state; it lives in Zulip’s storage for the bot user.
+
+## Testing `handle_message` without a live server
+
+The [`zulip_bots`](https://pypi.org/project/zulip_bots/) package includes **`zulip-bot-shell`**, which runs a handler’s `handle_message` in the terminal with a mock `bot_handler` (no `all_public_streams` or real Zulip connection).
+
+From the project root:
+
+```bash
+python3 -m zulip_bots.bot_shell /path/to/social_rules_bot/bot.py
+```
+
+or, if `zulip-bot-shell` is on your `PATH`:
+
+```bash
+zulip-bot-shell "$(pwd)/social_rules_bot/bot.py"
+```
+
+Try `subscribe`, `help`, etc. This does **not** exercise subscribing to all public streams or server-side storage; for that you need a real bot against your organization.
 
 ## Using the bot
 
@@ -84,8 +103,10 @@ By default, you get at most **one nudge per hour** per person (`SOCIAL_RULES_NUD
 
 The bot registers with **`all_public_streams=True`**, so it can receive messages on **public** streams across the organization (for opted-in users). For **private** streams, add the bot as a member of those streams if you want nudges there too.
 
+This project uses a **custom** `main()` that calls the Zulip client directly; it does **not** use stock `zulip-run-bot`, which only delivers messages to handlers when the bot is @-mentioned or in a 1:1 DM—too narrow for quiet channel scanning.
+
 ## Project layout
 
-- `social_rules_bot/bot.py` — Zulip client, commands, DM nudges
+- `social_rules_bot/bot.py` — `SocialRulesBotHandler` (`usage` / `handle_message`), custom `main()`, `zuliprc` / env config
 - `social_rules_bot/rules.py` — Text cleanup and rule heuristics
-- `social_rules_bot/storage.py` — JSON state (opted-in user IDs, last nudge time)
+- `social_rules_bot/storage.py` — Opt-in and cooldown via Zulip bot storage API
