@@ -196,12 +196,15 @@ def _help_body() -> str:
         "- `unsubscribe` — opt out\n"
         "- `status` — show whether you’re opted in\n"
         "- `help` — this message\n\n"
-        "Automated checks only cover patterns that often match **no feigning surprise** "
-        "and **no well-actually’s**. Other rules need human context; "
-        "serious conduct issues belong under the "
-        "[code of conduct](https://www.recurse.com/code-of-conduct).\n\n"
-        "Breaking a rule occasionally is normal; these nudges are for learning, "
-        "not punishment."
+        "When **OpenAI** is configured (`OPENAI_API_KEY`), checks use an AI classifier "
+        "for all **four** rules (feigning surprise, well-actually’s, back-seat driving, "
+        "subtle -isms). Without it, only simple **regex** heuristics run for the first "
+        "two rules.\n\n"
+        "Nudges are lightweight reminders, not punishment. Serious harassment or "
+        "discrimination belongs under the "
+        "[code of conduct](https://www.recurse.com/code-of-conduct) and "
+        "[reporting](https://www.recurse.com/report), not this bot.\n\n"
+        "Breaking a rule occasionally is normal; these nudges are for learning."
     )
 
 
@@ -238,8 +241,8 @@ class SocialRulesBotHandler:
     def usage(self) -> str:
         return (
             "DM or @-mention: subscribe | unsubscribe | status | help. "
-            "After subscribing, sends private nudges when public messages may match "
-            "common “feigned surprise” or “well-actually” phrasing (Recurse Center social rules)."
+            "After subscribing, sends private nudges when a message may bump against "
+            "RC social rules (AI checks all four when OpenAI is configured; else regex for two)."
         )
 
     def handle_message(self, message: Dict[str, Any], bot_handler: AbstractBotHandler) -> None:
@@ -309,8 +312,8 @@ class SocialRulesBotHandler:
                 bot_handler,
                 sender_email,
                 "You’re opted in. I’ll DM you subtle nudges if something you post "
-                "might bump against **no feigning surprise** or **no well-actually’s**. "
-                "Send `help` for details or `unsubscribe` to stop.",
+                "might bump against Recurse Center’s **social rules** (see `help` for "
+                "how OpenAI vs regex works). Send `unsubscribe` to stop.",
             )
             LOG.info("handle_done id=%s result=subscribed", msg_id)
             return

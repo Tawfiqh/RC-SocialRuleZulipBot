@@ -1,6 +1,6 @@
 # RC Social Rules Zulip Bot
 
-A small [Zulip](https://zulip.com/) bot that lets people **opt in** to receive **private, low-key nudges** when something they post might bump against [Recurse Center’s social rules](https://www.recurse.com/social-rules) (for example **no feigning surprise** and **no well-actually’s**). Nudges are never posted in-channel.
+A small [Zulip](https://zulip.com/) bot that lets people **opt in** to receive **private, low-key nudges** when something they post might bump against [Recurse Center’s social rules](https://www.recurse.com/social-rules). With **OpenAI** configured, classification can consider all **four** rules; without it, built-in regex covers two. Nudges are never posted in-channel.
 
 ## Requirements
 
@@ -95,7 +95,11 @@ After you run `subscribe`, the bot will **DM you** if it detects phrasing that o
 
 ### What gets detected (and what does not)
 
-The bot uses **simple pattern matching**, not full natural-language understanding. It is meant to flag *common* “feigned surprise” and “well-actually” shapes of phrasing. It does **not** try to detect **back-seat driving** (needs thread/participation context) or **subtle -isms** (too easy to get wrong). Serious issues belong under your community’s [code of conduct](https://www.recurse.com/code-of-conduct) and reporting process, not this bot.
+With **`OPENAI_API_KEY`** set, the bot asks a model to classify each message against all **four** social rules (feigning surprise, well-actually’s, back-seat driving, subtle -isms), using conservative prompts — when unsure, it should not nudge.
+
+Without OpenAI, only **regex heuristics** run, and those cover **feigned surprise** and **well-actually**-shaped phrasing only.
+
+Automated tools can be wrong either way. Serious harassment or discrimination belongs under the [code of conduct](https://www.recurse.com/code-of-conduct) and [reporting](https://www.recurse.com/report), not this bot.
 
 ### Cooldown
 
@@ -110,5 +114,5 @@ This project uses a **custom** `main()` that calls the Zulip client directly; it
 ## Project layout
 
 - `social_rules_bot/bot.py` — `SocialRulesBotHandler` (`usage` / `handle_message`), custom `main()`, `zuliprc` / env config
-- `social_rules_bot/rules.py` — Text cleanup and rule heuristics
+- `social_rules_bot/rules.py` — Plain-text cleanup, optional OpenAI classification (four rules), regex fallback (two rules)
 - `social_rules_bot/storage.py` — Opt-in and cooldown via Zulip bot storage API
